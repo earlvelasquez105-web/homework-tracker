@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Homework Tracker</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background: #f4f6f8;
+      color: #222;
+    }
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    .card {
+      background: white;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+      margin-bottom: 20px;
+    }
+    h1, h2 { margin-top: 0; }
+    form {
+      display: grid;
+      gap: 12px;
+    }
+    input, select, button {
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      font-size: 16px;
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      background: #111827;
+      color: white;
+      font-weight: bold;
+    }
+    button:hover { opacity: 0.95; }
+    .task {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      background: #fafafa;
+    }
+    .task-left {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      flex: 1;
+    }
+    .task-info h3 {
+      margin: 0 0 6px 0;
+      font-size: 18px;
+    }
+    .task-info p {
+      margin: 0;
+      color: #555;
+      font-size: 14px;
+    }
+    .done {
+      text-decoration: line-through;
+      opacity: 0.6;
+    }
+    .actions {
+      display: flex;
+      gap: 8px;
+    }
+    .small-btn {
+      padding: 10px 12px;
+      font-size: 14px;
+    }
+    .empty {
+      text-align: center;
+      color: #666;
+      padding: 16px 0;
+    }
+    @media (max-width: 600px) {
+      .task {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .actions {
+        width: 100%;
+      }
+      .actions button {
+        flex: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>Homework Tracker</h1>
+      <p>Add assignments, mark them done, and keep everything saved on your device.</p>
+    </div>
+
+    <div class="card">
+      <h2>Add Assignment</h2>
+      <form id="taskForm">
+        <input type="text" id="title" placeholder="Assignment title" required />
+        <input type="text" id="course" placeholder="Course name" required />
+        <input type="date" id="dueDate" required />
+        <select id="priority">
+          <option value="Low">Low Priority</option>
+          <option value="Medium" selected>Medium Priority</option>
+          <option value="High">High Priority</option>
+        </select>
+        <button type="submit">Add Assignment</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Your Assignments</h2>
+      <div id="taskList"></div>
+    </div>
+  </div>
+
+  <script>
+    const taskForm = document.getElementById('taskForm');
+    const titleInput = document.getElementById('title');
+    const courseInput = document.getElementById('course');
+    const dueDateInput = document.getElementById('dueDate');
+    const priorityInput = document.getElementById('priority');
+    const taskList = document.getElementById('taskList');
+
+    let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+
+    function saveTasks() {
+      localStorage.setItem('tasks', JSON.stringify(tasks));
+    }
+
+    function renderTasks() {
+      taskList.innerHTML = '';
+
+      if (tasks.length === 0) {
+        taskList.innerHTML = '<p class="empty">No assignments yet.</p>';
+        return;
+      }
+
+      tasks
+        .sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate))
+        .forEach(task => {
+          const taskDiv = document.createElement('div');
+          taskDiv.className = 'task';
+
+          taskDiv.innerHTML = `
+            <div class="task-left">
+              <input type="checkbox" ${task.completed ? 'checked' : ''} onchange="toggleTask(${task.id})" />
+              <div class="task-info ${task.completed ? 'done' : ''}">
+                <h3>${task.title}</h3>
+                <p>${task.course} • Due: ${task.dueDate} • ${task.priority}</p>
+              </div>
+            </div>
+            <div class="actions">
+              <button class="small-btn" onclick="deleteTask(${task.id})">Delete</button>
+            </div>
+          `;
+
+          taskList.appendChild(taskDiv);
+        });
+    }
+
+    function toggleTask(id) {
+      tasks = tasks.map(task =>
+        task.id === id ? { ...task, completed: !task.completed } : task
+      );
+      saveTasks();
+      renderTasks();
+    }
+
+    function deleteTask(id) {
+      tasks = tasks.filter(task => task.id !== id);
+      saveTasks();
+      renderTasks();
+    }
+
+    taskForm.addEventListener('submit', function(event) {
+      event.preventDefault();
+
+      const newTask = {
+        id: Date.now(),
+        title: titleInput.value.trim(),
+        course: courseInput.value.trim(),
+        dueDate: dueDateInput.value,
+        priority: priorityInput.value,
+        completed: false
+      };
+
+      tasks.push(newTask);
+      saveTasks();
+      renderTasks();
+      taskForm.reset();
+    });
+
+    renderTasks();
+    window.toggleTask = toggleTask;
+    window.deleteTask = deleteTask;
+  </script>
+</body>
+</html>
